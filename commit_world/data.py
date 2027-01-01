@@ -35,8 +35,14 @@ def fetch_weeks(user, token):
     if node is None:
         errors = "; ".join(e.get("message", "") for e in res.get("errors") or [])
         raise DataError(errors or f"no GitHub user named {user!r}")
-    cal = node["contributionsCollection"]["contributionCalendar"]
-    return [[(d["weekday"], d["contributionCount"], d["date"]) for d in w["contributionDays"]] for w in cal["weeks"]]
+    try:
+        cal = node["contributionsCollection"]["contributionCalendar"]
+        weeks = [[(d["weekday"], d["contributionCount"], d["date"]) for d in w["contributionDays"]]
+                 for w in cal["weeks"]]
+        validate(weeks)
+        return weeks
+    except (KeyError, ValueError, TypeError) as e:
+        raise DataError(f"invalid GitHub contribution calendar: {e}") from e
 
 
 NOT_LANGUAGES = {"Jupyter Notebook"}  # GitHub reports notebooks as a language; they're a file format
@@ -75,9 +81,29 @@ def leveler(values):
     return lambda v: 0 if v <= 0 else 1 + sum(v > c for c in cuts)
 
 
-def fetch(user, token):
+def fetch(user, token, *, languages=True):
     weeks = fetch_weeks(user, token)
-    return weeks, summarize(weeks, fetch_languages(user, token))
+    return weeks, summarize(weeks, fetch_languages(user, token) if languages else [])
+
+
+def validate(weeks):
+    """Require one ordered, contiguous run, allowing partial first and last weeks."""
+    if not isinstance(weeks, list) or not 1 <= len(weeks) <= 54:
+        raise ValueError("expected 1 to 54 weeks")
+    previous = None
+    for i, week in enumerate(weeks):
+        if not isinstance(week, list) or not week:
+            raise ValueError("expected a nonempty week")
+        if (i and week[0][0] != 0) or (i < len(weeks)-1 and week[-1][0] != 6):
+            raise ValueError("invalid week boundary")
+        for weekday, count, stamp in week:
+            day = datetime.date.fromisoformat(stamp)
+            if (type(weekday) is not int or weekday != day.isoweekday() % 7
+                    or stamp != day.isoformat() or type(count) is not int or count < 0):
+                raise ValueError("invalid weekday, count or date")
+            if previous and day - previous != datetime.timedelta(days=1):
+                raise ValueError("days must be consecutive")
+            previous = day
 
 
 def load(path):
@@ -85,8 +111,12 @@ def load(path):
     try:
         with open(path, encoding="utf-8") as f:
             saved = json.load(f)
-        return saved["weeks"], saved["info"]
-    except (OSError, ValueError, KeyError, TypeError) as e:
+        weeks, langs = saved["weeks"], saved["info"]["langs"]
+        validate(weeks)
+        if not isinstance(langs, list) or not all(isinstance(lang, str) for lang in langs):
+            raise ValueError("expected a list of language names")
+        return weeks, summarize(weeks, langs)
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
         raise DataError(f"cannot read data file {path}: {e}") from e
 
 

@@ -1,5 +1,5 @@
-"""Render the README gallery from one saved data file: docs/gallery/<theme>.svg + .png for all ten themes, and
-<theme>-night.svg + .png for the city themes. PNGs are 2x captures from headless Chrome or Chromium.
+"""Render the README gallery from one saved data file: docs/gallery/<theme>.svg + .png for all themes, and
+<theme>-night.svg + .png for Alpine and the city themes. PNGs are 2x captures from headless Chrome or Chromium.
 
 Usage:
   python3 -m commit_world <user> --save-data me.json --themes metropolis --out /tmp/x   # once, to get data
@@ -47,7 +47,7 @@ def capture(chrome, svg, png, background):
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="Render the README gallery (day for every theme, night for the cities).")
+    p = argparse.ArgumentParser(description="Render the README gallery (day for every theme, night for Alpine and the cities).")
     p.add_argument("data", help="a data file saved with --save-data")
     p.add_argument("--out", default=str(pathlib.Path(__file__).resolve().parent.parent / "docs" / "gallery"))
     p.add_argument("--force-day", action="store_true", help="replace day images even when they differ")

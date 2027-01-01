@@ -120,8 +120,9 @@ class Gallery(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 gallery["main"]([FIXTURE, "--out", out, "--no-png"])
             names = sorted(os.listdir(out))
-            self.assertEqual(len(names), 15)
+            self.assertEqual(len(names), 17)
             self.assertIn("tokyo-night.svg", names)
+            self.assertIn("alpine-night.svg", names)
             self.assertNotIn("farm-night.svg", names)
             with open(os.path.join(out, "farm.svg"), "w") as f:
                 f.write("<svg/>")  # stands in for an older gallery image

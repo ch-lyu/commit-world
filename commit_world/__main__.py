@@ -3,7 +3,7 @@ import argparse
 import os
 import sys
 
-from . import __version__, data
+from . import __version__, data, public
 from .themes import NIGHT_THEMES, THEMES
 
 
@@ -15,12 +15,15 @@ def main(argv=None):
     p.add_argument("--themes", default="all",
                    help="comma-separated theme ids, or 'all' (default). Themes: " + ", ".join(THEMES))
     p.add_argument("--hemisphere", choices=("north", "south"), default="north",
-                   help="which half of the year is summer in the island themes (default: north)")
+                   help="which half of the year is summer in seasonal themes (default: north)")
     p.add_argument("--night", action="store_true",
-                   help="also write <theme>-night.svg, a night version for dark mode, for the city themes ("
+                   help="also write <theme>-night.svg, a night version for dark mode, for these themes ("
                         + ", ".join(NIGHT_THEMES) + "); island themes have no night version and ignore this")
     p.add_argument("--out", default="dist", help="output directory (default: dist)")
-    p.add_argument("--data", metavar="FILE", help="render from a saved data file instead of calling GitHub")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--public", action="store_true",
+                        help="read the public profile without a token (no language statistics)")
+    source.add_argument("--data", metavar="FILE", help="render from a saved data file instead of calling GitHub")
     p.add_argument("--save-data", metavar="FILE", help="also write the data to FILE, for offline renders later")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     a = p.parse_args(argv)
@@ -32,11 +35,13 @@ def main(argv=None):
     try:
         if a.data:
             weeks, info = data.load(a.data)
+        elif a.public:
+            weeks, info = public.fetch(a.user)
         else:
             token = os.environ.get("GITHUB_TOKEN")
             if not token:
-                return fail("set GITHUB_TOKEN to a GitHub token, or pass --data FILE")
-            weeks, info = data.fetch(a.user, token)
+                return fail("set GITHUB_TOKEN to a GitHub token, or pass --public or --data FILE")
+            weeks, info = data.fetch(a.user, token, languages=any(t != "alpine" for t in themes))
     except data.DataError as e:
         return fail(str(e))
     if a.save_data:

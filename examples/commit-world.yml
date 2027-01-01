@@ -15,9 +15,9 @@ jobs:
     steps:
       - uses: ch-lyu/commit-world@main
         with:
-          themes: alpine        # or all
+          themes: alpine         # or all
           hemisphere: north      # south flips the island seasons
-          night: true
+          night: "true"
 
       # publish the SVGs to their own branch so your main branch stays clean
       - uses: peaceiris/actions-gh-pages@v4

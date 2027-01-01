@@ -11,7 +11,7 @@ from commit_world.engine import BUDGET_ANIMATIONS, BUDGET_BYTES
 from .helpers import SNAPSHOTS, demo, edge_cases
 from .update_snapshots import hashes
 
-ISLANDS = ["floating-island", "farm", "lowpoly", "archipelago", "voxel"]
+SEASONAL = ["alpine", "floating-island", "farm", "lowpoly", "archipelago", "voxel"]
 
 
 def expected():
@@ -60,7 +60,7 @@ class Annotate(unittest.TestCase):
 class Night(unittest.TestCase):
     def test_night_looks_render_within_budget_and_leave_day_alone(self):
         weeks, info = demo()
-        for theme in ("metropolis", "tokyo"):
+        for theme in ("alpine", "metropolis", "tokyo"):
             day = THEMES[theme](weeks, info)
             for mode in ("night",):
                 with self.subTest(theme=theme, mode=mode):
@@ -72,15 +72,15 @@ class Night(unittest.TestCase):
         self.assertEqual(hashes(), expected())
 
 class Hemisphere(unittest.TestCase):
-    def test_south_changes_islands_only(self):
+    def test_south_changes_seasonal_scenes_only(self):
         weeks, info = demo()
         for theme, render in THEMES.items():
             same = render(weeks, info, "north") == render(weeks, info, "south")
-            self.assertEqual(same, theme not in ISLANDS, theme)
+            self.assertEqual(same, theme not in SEASONAL, theme)
 
     def test_north_after_south_is_unchanged(self):
         weeks, info = demo()
-        for theme in ISLANDS:
+        for theme in SEASONAL:
             THEMES[theme](weeks, info, "south")
         self.assertEqual(hashes(), expected())
 
