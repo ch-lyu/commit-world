@@ -1,10 +1,25 @@
 """GitHub data: the contribution calendar, repo languages and the summary stats shown on every card."""
 import datetime
 import json
+import os
 import urllib.error
 import urllib.request
 
-API = "https://api.github.com"
+
+def api_root():
+    """REST root. GitHub.com is https://api.github.com; GHE.com and GHES set GITHUB_API_URL."""
+    return os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+
+
+def graphql_url():
+    """GraphQL endpoint. Prefer GITHUB_GRAPHQL_URL; otherwise derive it from the REST root."""
+    explicit = os.environ.get("GITHUB_GRAPHQL_URL")
+    if explicit:
+        return explicit.rstrip("/")
+    root = api_root()
+    if root.endswith("/api/v3"):  # GitHub Enterprise Server
+        return root[: -len("/v3")] + "/graphql"
+    return root + "/graphql"
 
 
 class DataError(Exception):
@@ -13,7 +28,8 @@ class DataError(Exception):
 
 def api(path, token, query=None, variables=None):
     body = json.dumps({"query": query, "variables": variables}).encode() if query else None
-    req = urllib.request.Request(API + path, data=body, headers={
+    url = graphql_url() if path == "/graphql" else api_root() + path
+    req = urllib.request.Request(url, data=body, headers={
         "Authorization": "bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "commit-world"})
     try:
         with urllib.request.urlopen(req, timeout=30) as r:

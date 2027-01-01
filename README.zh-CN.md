@@ -88,7 +88,7 @@ python3 -m commit_world ch-lyu --public --themes harbor --night --blend
 
 Cycles 在 CPU 上渲染透明 PNG。同一视角的 WebP 内嵌在 SVG 中，渡轮、鱼群和灯光按 Blender 相机的投影运动。GitHub 主页直接播放这张图。加上 `--blend` 后，可在 Blender 中打开 `dist/` 里的模型，调整建筑和灯光。
 
-离线试用时，把 `--public` 换成 `--data tests/fixtures/demo.json`。公开网页不提供语言统计。要使用 API，请设置环境变量 `GITHUB_TOKEN` 并去掉 `--public`。分享日历、SVG 或模型前，请检查其中的日期和贡献数是否适合公开。
+离线试用时，把 `--public` 换成 `--data tests/fixtures/demo.json`。公开网页不提供语言统计。要使用 API，请设置环境变量 `GITHUB_TOKEN` 并去掉 `--public`。在 GitHub Enterprise 上还要设置 `GITHUB_API_URL` 和 `GITHUB_GRAPHQL_URL`；GitHub Actions 会自动提供这两个变量。`--public` 在设置了 `GITHUB_SERVER_URL` 时会改读对应站点。分享日历、SVG 或模型前，请检查其中的日期和贡献数是否适合公开。
 
 运行 `python3 -m unittest -v` 做离线测试。[浏览器验证步骤](README.md#render-locally)会比较桌面和手机宽度下的动画帧。
 

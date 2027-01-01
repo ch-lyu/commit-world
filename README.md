@@ -88,7 +88,7 @@ python3 -m commit_world ch-lyu --public --themes harbor --night --blend
 
 Cycles renders a transparent PNG on the CPU. The SVG embeds the same view as WebP and uses the Blender camera to position the ferries, fish and beacon. GitHub displays this animation as an image. Open the optional `.blend` files in `dist/` to edit the geometry and lighting.
 
-For an offline demo, replace `--public` with `--data tests/fixtures/demo.json`. The public HTML calendar omits language stats. For the API, set `GITHUB_TOKEN` and omit `--public`. Check dates and counts before sharing saved data, SVGs or Blender files.
+For an offline demo, replace `--public` with `--data tests/fixtures/demo.json`. The public HTML calendar omits language stats. For the API, set `GITHUB_TOKEN` and omit `--public`. On GitHub Enterprise, also set `GITHUB_API_URL` and `GITHUB_GRAPHQL_URL`; GitHub Actions already provides both. `--public` reads `GITHUB_SERVER_URL` when that is set. Check dates and counts before sharing saved data, SVGs or Blender files.
 
 <details>
 <summary>Verify the render</summary>

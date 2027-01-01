@@ -1,5 +1,6 @@
 """Optional, unauthenticated import from GitHub's public contribution graph."""
 import datetime
+import os
 import re
 import urllib.request
 from html.parser import HTMLParser
@@ -52,7 +53,8 @@ class CalendarParser(HTMLParser):
 def fetch(user):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", user):
         raise DataError("expected a GitHub username")
-    req = urllib.request.Request(f"https://github.com/users/{user}/contributions",
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
+    req = urllib.request.Request(f"{server}/users/{user}/contributions",
                                  headers={"Accept-Language": "en-US", "User-Agent": "commit-world"})
     parser = CalendarParser()
     try:

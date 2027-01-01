@@ -107,6 +107,22 @@ class Data(unittest.TestCase):
         with mock.patch.object(data, "api", side_effect=lambda path, token: pages[int(path.rsplit("=", 1)[1])]):
             self.assertEqual(data.fetch_languages("u", "t"), ["R", "Python"])
 
+    def test_api_urls_follow_github_and_enterprise_env(self):
+        from commit_world import data
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GITHUB_API_URL", None)
+            os.environ.pop("GITHUB_GRAPHQL_URL", None)
+            self.assertEqual(data.api_root(), "https://api.github.com")
+            self.assertEqual(data.graphql_url(), "https://api.github.com/graphql")
+        with mock.patch.dict(os.environ, {"GITHUB_API_URL": "https://api.coinbase.ghe.com/"}):
+            os.environ.pop("GITHUB_GRAPHQL_URL", None)
+            self.assertEqual(data.graphql_url(), "https://api.coinbase.ghe.com/graphql")
+        with mock.patch.dict(os.environ, {"GITHUB_API_URL": "https://ghe.example.com/api/v3"}):
+            os.environ.pop("GITHUB_GRAPHQL_URL", None)
+            self.assertEqual(data.graphql_url(), "https://ghe.example.com/api/graphql")
+        with mock.patch.dict(os.environ, {"GITHUB_GRAPHQL_URL": "https://api.coinbase.ghe.com/graphql"}):
+            self.assertEqual(data.graphql_url(), "https://api.coinbase.ghe.com/graphql")
+
 
 if __name__ == "__main__":
     unittest.main()
