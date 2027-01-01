@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "commit-world"
 version = "0.1.0"
-description = "Your GitHub contribution calendar as animated isometric dioramas: cities and four-season islands."
+description = "Your GitHub calendar as a miniature Blender harbor or animated SVG."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Commit World contributors" }]

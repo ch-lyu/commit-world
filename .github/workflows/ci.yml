@@ -2,6 +2,9 @@ name: Check Commit World
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
   pull_request:
   workflow_dispatch:
 
@@ -26,11 +29,16 @@ jobs:
           persist-credentials: false
       - uses: ./
         with:
-          themes: alpine
+          themes: harbor,alpine
           night: 'true'
           output-dir: dist
+      - name: Check day and night images
+        run: |
+          for file in harbor.png harbor-night.png alpine.svg alpine-night.svg; do
+            test -s "dist/$file"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: alpine
-          path: dist/*.svg
+          name: world
+          path: dist/
           if-no-files-found: error

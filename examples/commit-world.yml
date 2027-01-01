@@ -15,11 +15,10 @@ jobs:
     steps:
       - uses: ch-lyu/commit-world@main
         with:
-          themes: alpine         # or all
-          hemisphere: north      # south flips the island seasons
+          themes: harbor         # or any SVG theme, e.g. venice
           night: "true"
 
-      # publish the SVGs to their own branch so your main branch stays clean
+      # publish the images to their own branch so your main branch stays clean
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
