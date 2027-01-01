@@ -1,5 +1,5 @@
 name: commit-world
-description: Render your GitHub contributions as a 3D harbor or animated SVG.
+description: Render your GitHub contributions as animated 3D worlds.
 author: ch-lyu
 branding:
   icon: box
@@ -10,13 +10,13 @@ inputs:
     description: GitHub user whose contribution calendar is drawn.
     default: ${{ github.repository_owner }}
   themes:
-    description: Comma-separated theme ids. "harbor" selects Blender, "all" selects every SVG theme.
+    description: Comma-separated theme ids. "harbor" selects Blender, "all" selects all themes that run without Blender.
     default: all
   hemisphere:
     description: "north or south: flips the seasons so December is summer in the south."
     default: north
   night:
-    description: "Also render a night version of Harbor, Alpine and the five cities."
+    description: "Also render a night version of Harbor, Alpine and the six cities."
     default: "false"
   output-dir:
     description: Directory for the generated PNGs and SVGs.

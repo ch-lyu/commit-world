@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+from . import motion
+
 
 class RenderError(Exception):
     pass
@@ -55,7 +57,14 @@ def render(weeks, directory, night=False, blend=False):
                 files.append(scene)
             try:
                 subprocess.run(args, env=env, check=True)
-            except (OSError, subprocess.CalledProcessError) as exc:
+                camera = json.loads(png.with_suffix(".camera.json").read_text(encoding="utf-8"))
+                webp = png.with_suffix(".webp").read_bytes()
+                if not webp:
+                    raise RenderError("Blender did not write a WebP image")
+                svg = png.with_suffix(".svg")
+                svg.write_text(motion.render(weeks, camera, webp, name.endswith("-night")), encoding="utf-8")
+                files.append(svg)
+            except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
                 raise RenderError(
                     f"could not render {name}. Check the Blender output above. {exc}"
                 ) from exc

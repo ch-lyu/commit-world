@@ -14,7 +14,7 @@ def main(argv=None):
     p.add_argument("user", help="GitHub username")
     choices = ["harbor", *THEMES]
     p.add_argument("--themes", default="all",
-                   help="comma-separated names. 'all' (default) selects all SVGs. Themes: " + ", ".join(choices))
+                   help="comma-separated names. 'all' (default) selects all themes except harbor. Themes: " + ", ".join(choices))
     p.add_argument("--hemisphere", choices=("north", "south"), default="north",
                    help="which half of the year is summer in seasonal themes (default: north)")
     p.add_argument("--blend", action="store_true", help="save editable .blend files with --themes harbor")
@@ -46,7 +46,7 @@ def main(argv=None):
             token = os.environ.get("GITHUB_TOKEN")
             if not token:
                 return fail("set GITHUB_TOKEN to a GitHub token, or pass --public or --data FILE")
-            weeks, info = data.fetch(a.user, token, languages=any(t not in ("alpine", "harbor") for t in themes))
+            weeks, info = data.fetch(a.user, token, languages=any(t not in ("alpine", "harbor", "neon") for t in themes))
     except data.DataError as e:
         return fail(str(e))
     if a.save_data:

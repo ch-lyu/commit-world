@@ -113,10 +113,62 @@ def poles(n):
     return out
 
 
+def subway(n):
+    """A brick arcade under the front row. Work in pixels along the wall."""
+    X, Y = extent(n)
+    x, y = Q(-M, Y + M)
+    span = (X + 2 * M) * 12
+    bays = max(1, round(span / 45))
+    pitch = span / bays
+    opening = pitch - 5
+    arches = []
+    lights = []
+    for i in range(bays):
+        u = i * pitch + 2.5
+        arches.append(f'M{u:.2f} 25v-10q0-10 {opening/2:.2f}-10t{opening/2:.2f} 10v10Z')
+        lights.append(f'<rect x="{u+opening/2-3:.2f}" y="7" width="6" height="1.6" rx=".8" fill="#ffe6a1"/>')
+
+    arc = "".join(arches)
+    out = [
+        f'<g transform="matrix(1 .425 0 1 {x:.2f} {y:.2f})">',
+        '<defs><clipPath id="arcade"><path d="' + arc + '"/></clipPath>',
+        '<g id="carriage">'
+        '<rect width="40" height="12" rx="2" fill="#ffce51"/>'
+        '<path d="M0 8h40v2H0Z" fill="#dc5726"/>'
+        '<path d="M2 2h36v5H2Z" fill="#37384c"/>'
+        '<path d="M3 3H37" stroke="#ffefc8" stroke-width="3" stroke-dasharray="4 2"/>'
+        '<path d="M9 2v10m22-10v10" stroke="#925341" stroke-width="1"/>'
+        '<path d="M3 13h7m20 0h7" stroke="#241c29" stroke-width="2"/></g></defs>',
+        f'<rect width="{span}" height="30" fill="#ae6350"/>',
+        f'<path d="M0 1H{span}M0 28H{span}" stroke="#765054" stroke-width="4"/>',
+        f'<path d="{arc}" fill="#3b3141" stroke="#dc9372" stroke-width="2"/>',
+        '<g clip-path="url(#arcade)">',
+        f'<path d="M0 22H{span}" stroke="#71636a" stroke-width="5"/>',
+        f'<path d="M0 21H{span}" stroke="#ffca66"/>',
+        *lights,
+    ]
+    # Space two trains half a cycle apart. Entire trains clear the portals before looping.
+    for phase in (2, 10):
+        out.append('<g><animateTransform attributeName="transform" type="translate" '
+                   f'values="-208 9;{span} 9" dur="16s" begin="-{phase}s" repeatCount="indefinite"/>')
+        out.extend(f'<use href="#carriage" x="{i*41}"/>' for i in range(5))
+        out.append('<circle cx="202" cy="7" r="1.5" fill="#ffefc8"/></g>')
+    out.append(f'</g><path d="M0 25H{span}" stroke="#df9679" stroke-width="2"/></g>')
+    # Continue the foundation around the short end, behind the end posts.
+    a, b = Q(X + M, Y + M)
+    end = (Y + 2 * M) * 7
+    out.append(f'<g transform="matrix(1 -1 0 1 {a:.2f} {b:.2f})">'
+               f'<rect width="{end}" height="30" fill="#81493f"/>'
+               f'<path d="M0 1H{end}M0 28H{end}" stroke="#553949" stroke-width="4"/>'
+               f'<path d="M0 15H{end}" stroke="#683847" stroke-width="19" stroke-dasharray="2 12"/>'
+               f'<path d="M0 25H{end}" stroke="#ab6650" stroke-width="2"/></g>')
+    return ''.join(out)
+
+
 # night: window glass, storefronts, shoji screens and vending-machine panels light up; signboards stay bright
 PANES = {**window_panes(("#a9cdea", "#8fb6d8", "#7ea6cc"), shops=("#6b5a49", "#4f6d8c")),
          "#8a6a4f": "paper", shade("#8a6a4f", -0.15): "paper", "#bfe3f5": "cool"}
-NEON = [c for s in SIGNS for c in (s, shade(s, -.2))]
+NEON = ["#ffe6a1", "#ffefc8", "#ffca66"] + [c for s in SIGNS for c in (s, shade(s, -.2))]
 BLOSSOM = ("#f6b3c8", "#f9c4d4", "#f29bb6", "#fbd3df")  # stays pink at night
 
 
@@ -126,7 +178,7 @@ def render(weeks, info, hemisphere="north", seed=55, mode="day"):
     n = len(weeks)
     level, cmax = scale(weeks)
     best = max(lots(weeks), key=lambda l: l[2])
-    grd = [ground(n, "#dcdbe0", ("#aeadb6", "#97969f"), "#a3a5ad", "#f8fafc", dashes=False)]
+    grd = [ground(n, "#dcdbe0", ("#aeadb6", "#97969f"), "#a3a5ad", "#f8fafc", dashes=False), subway(n)]
     X, Y = extent(n)
     grd.append(line(Q(-M, 4.06), Q(X + M, 4.06), "#ffffff", .8) + line(Q(-M, 4 + AW - .06), Q(X + M, 4 + AW - .06), "#ffffff", .8))
     rows, between = rows_init()
@@ -164,4 +216,4 @@ def render(weeks, info, hemisphere="north", seed=55, mode="day"):
                    'rotate="auto" repeatCount="indefinite"/></ellipse>')
     body = (clouds(rng, 3, (30, 140)) + paint("".join(grd) + f'<g clip-path="url(#board)">{side}</g>', rows, between) +
             tag(f'<g opacity=".85">{petals}</g>', "petals") + overlay(info, "#d6456b"))
-    return card(body, ("#fde8ef", "#fdf9f4"), board_clip(n), look=look(mode, panes=PANES, neon=NEON, soft=BLOSSOM))
+    return card(body, ("#fde8ef", "#fdf9f4"), board_clip(n), h=504, look=look(mode, panes=PANES, neon=NEON, soft=BLOSSOM))

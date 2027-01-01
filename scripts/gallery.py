@@ -1,4 +1,4 @@
-"""Render the README gallery from one saved data file: docs/gallery/<theme>.svg + .png for all themes, and
+"""Render the non-Blender gallery from one data file: docs/gallery/<theme>.svg + .png for day, and
 <theme>-night.svg + .png for Alpine and the city themes. PNGs are 2x captures from headless Chrome or Chromium.
 
 Usage:
@@ -15,10 +15,10 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from commit_world import data  # noqa: E402
-from commit_world.engine import H, W  # noqa: E402
 from commit_world.themes import NIGHT_THEMES, THEMES  # noqa: E402
 
 CHROMES = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium",
@@ -34,14 +34,15 @@ def find_chrome():
 
 def capture(chrome, svg, png, background):
     """Screenshot svg at 2x with its animations paused at 20 s, when every building has risen."""
+    _, _, width, height = ET.parse(svg).getroot().get("viewBox").split()
     with tempfile.TemporaryDirectory() as tmp:
         page = pathlib.Path(tmp, "page.html")
         page.write_text(f'<!doctype html><style>body{{margin:0;background:{background}}}object{{display:block}}</style>'
-                        f'<object data="{pathlib.Path(svg).resolve().as_uri()}" width="{W}" height="{H}"></object>'
+                        f'<object data="{pathlib.Path(svg).resolve().as_uri()}" width="{width}" height="{height}"></object>'
                         '<script>addEventListener("load",()=>{const s=document.querySelector("object").contentDocument'
                         '.documentElement;s.pauseAnimations();s.setCurrentTime(20)})</script>')
         subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--allow-file-access-from-files",
-                        "--force-device-scale-factor=2", f"--window-size={W},{H}", "--virtual-time-budget=6000",
+                        "--force-device-scale-factor=2", f"--window-size={width},{height}", "--virtual-time-budget=6000",
                         f"--screenshot={pathlib.Path(png).resolve()}", page.as_uri()],
                        check=True, capture_output=True, timeout=120)
 

@@ -29,14 +29,26 @@ jobs:
           persist-credentials: false
       - uses: ./
         with:
-          themes: harbor,alpine
+          themes: harbor,neon,alpine
           night: 'true'
           output-dir: dist
       - name: Check day and night images
         run: |
-          for file in harbor.png harbor-night.png alpine.svg alpine-night.svg; do
+          for file in harbor.png harbor-night.png harbor.svg harbor-night.svg neon.svg neon-night.svg alpine.svg alpine-night.svg; do
             test -s "dist/$file"
           done
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          for path in Path("dist").glob("*.svg"):
+              root = ET.parse(path).getroot()
+              assert root.findall(".//{*}animate") or root.findall(".//{*}animateTransform"), path
+              if path.name.startswith("harbor"):
+                  data = root.find("{*}image").get("{http://www.w3.org/1999/xlink}href")
+                  assert base64.b64decode(data.split(",")[1], validate=True)[8:12] == b"WEBP", path
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: world

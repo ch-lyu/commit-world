@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: ch-lyu/commit-world@main
         with:
-          themes: harbor         # or any SVG theme, e.g. venice
+          themes: harbor,neon    # use just neon to skip Blender
           night: "true"
 
       # publish the images to their own branch so your main branch stays clean

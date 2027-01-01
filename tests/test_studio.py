@@ -6,11 +6,23 @@ from pathlib import Path
 from subprocess import CalledProcessError
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 from commit_world import studio
-from .helpers import FIXTURE, demo
+from .helpers import FIXTURE, demo, make_weeks
 from .test_cli import run
+
+
+def camera(weeks):
+    return dict(
+        size=[1000, 520],
+        weeks=len(weeks),
+        front=-5.45,
+        depth=2.83,
+        origin=[500, 240],
+        axes=[[15, 5], [10, -8], [0, -15]],
+    )
 
 
 class Harbor(unittest.TestCase):
@@ -23,7 +35,10 @@ class Harbor(unittest.TestCase):
             self.assertNotIn("GITHUB_TOKEN", env)
             self.assertTrue(check)
             self.assertEqual(json.loads(Path(args[2]).read_text()), {"weeks": weeks})
-            Path(args[3]).write_bytes(b"png")
+            png = Path(args[3])
+            png.write_bytes(b"png")
+            png.with_suffix(".camera.json").write_text(json.dumps(camera(weeks)))
+            png.with_suffix(".webp").write_bytes(b"webp")
             Path(args[args.index("--blend") + 1]).write_bytes(b"blend")
 
         with (
@@ -48,8 +63,25 @@ class Harbor(unittest.TestCase):
             self.assertIn("--night", calls[1])
             self.assertCountEqual(
                 os.listdir(folder),
-                ["harbor.png", "harbor.blend", "harbor-night.png", "harbor-night.blend"],
+                [name + ext for name in ("harbor", "harbor-night") for ext in (".png", ".blend", ".svg")],
             )
+            for name in ("harbor", "harbor-night"):
+                svg = ET.parse(Path(folder, name + ".svg")).getroot()
+                self.assertEqual(svg.get("viewBox"), "0 0 1000 520")
+                self.assertEqual(len(svg.findall('.//*[@data-kind="ferry"]')), 2)
+                self.assertEqual(
+                    len(svg.findall('.//{*}animate[@attributeName="d"]')), int(name.endswith("-night"))
+                )
+                self.assertIsNone(svg.find(".//{*}script"))
+                href = svg.find("{*}image").get("{http://www.w3.org/1999/xlink}href")
+                self.assertEqual(href, "data:image/webp;base64,d2VicA==")
+
+    def test_quiet_calendar_has_no_beacon_and_short_channel_no_ferries(self):
+        weeks = make_weeks(lambda i, d: 0, n=2)
+        svg = studio.motion.render(weeks, camera(weeks), b"webp", night=True)
+        self.assertNotIn('attributeName="d"', svg)
+        self.assertNotIn('data-kind="ferry"', svg)
+        self.assertIn("0 GitHub contributions", svg)
 
     def test_failure_keeps_existing_artwork(self):
         with (

@@ -57,7 +57,6 @@ def palette(night):
         "pine": finish("Cypress", "356347"),
         "leaf": finish("Olive", "6b933d"),
         "sea": finish("Water", "1b7182" if night else "28aab0", 0.19),
-        "deep": finish("Edge", "126279" if night else "158793", 0.3),
         "foam": finish("Wavelets", "5d93a3" if night else "dafdf6"),
         "paper": finish("Paper", "18202d" if night else "f8f7f2"),
     }
@@ -219,19 +218,84 @@ def island(model, count, maximum, record, rng):
         model.taper(x, -0.46, 0, 0.035, 0.035, 0.28, "timber", 7)
 
 
-def ocean(n, palette):
+# Reserve the strip in front of Saturday for two-way boat traffic.
+FRONT, BACK, DEPTH = -5.45, 3.85, 2.83
+
+
+def glass(name, colors):
+    """Color the two vertical cut faces by depth without expensive volume sampling."""
+    mat = finish(name, colors[0], 0.33)
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    coord = nodes.new("ShaderNodeTexCoord")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nodes.new("ShaderNodeValToRGB")
+    stops = ramp.color_ramp.elements
+    stops[0].color = (*rgb(colors[0]), 1)
+    stops[1].color = (*rgb(colors[-1]), 1)
+    for level, color in zip((0.32, 0.83, 0.975), colors[1:-1]):
+        stops.new(level).color = (*rgb(color), 1)
+    links.new(coord.outputs["Generated"], split.inputs[0])
+    links.new(split.outputs["Z"], ramp.inputs[0])
+    shader = nodes.get("Principled BSDF")
+    links.new(ramp.outputs[0], shader.inputs["Base Color"])
+    links.new(ramp.outputs[0], shader.inputs["Emission Color"])
+    shader.inputs["Emission Strength"].default_value = 0.35
+    return mat
+
+
+def reef(n, palette, night):
+    """Two irregular ridges around the exposed sides of the seabed."""
+    rng = random.Random(501)
+    palette["shoal"] = finish("Shallows", "10435c" if night else "16727d")
+    palette["shale"] = finish("Shale", "0e263f" if night else "07465a")
+    palette["slate"] = finish("Slate", "0e354e" if night else "15596a")
+    m = Model()
+    for side, length in (("front", n), ("end", BACK - FRONT)):
+
+        def face(u, depth, z):
+            if side == "front":
+                return (u - n / 2, FRONT - depth, z - DEPTH)
+            return (n / 2 + depth, FRONT + u, z - DEPTH)
+
+        for layer in (0, 1):
+            steps = math.ceil(length * (1.3 + layer))
+            edge = []
+            for i in range(steps + 1):
+                u = length * i / steps
+                h = 0.28 + 0.26 * math.sin(0.87 * u) ** 2 + rng.uniform(0.03, 0.45) - 0.24 * layer
+                edge.extend([face(u, 0.018 + 0.035 * layer, 0.035), face(u, 0.012 + 0.025 * layer, h)])
+            for i in range(steps):
+                k = i * 2
+                m.shape(edge[k : k + 4], [(0, 2, 1)], "shale" if layer else "slate")
+                m.shape(
+                    edge[k : k + 4], [(1, 2, 3)], rng.choice(["slate", "shale"]) if layer else "shoal"
+                )
+    m.link("Submerged rock shelves", palette)
+
+
+def ocean(n, palette, night):
+    center = (BACK + FRONT) / 2
+    palette["deep"] = glass(
+        "Underwater section",
+        (
+            ("05112b", "0b3656", "176687", "3190ab", "8bc4cf")
+            if night
+            else ("063549", "0a6578", "1aafae", "53c9c8", "acf3e0")
+        ),
+    )
     base = Model()
-    base.box(0, 0, -0.61, n, 7, 0.60, "deep")
-    base.link("Porcelain base", palette, 0.075)
+    base.box(0, center, -DEPTH, n, BACK - FRONT, DEPTH - 0.04, "deep")
+    base.link("Tidal basin", palette, 0.036)
+    reef(n, palette, night)
     rng = random.Random(72)
     m = Model()
     # The small change in slope gives real broken reflections of windows and sails.
-    nx, ny = n * 7, 7 * 7
+    nx, ny = n * 7, round((BACK - FRONT) * 7)
     verts, faces = [], []
     for i in range(nx + 1):
         for j in range(ny + 1):
             edge = i in (0, nx) or j in (0, ny)
-            x, y = -n / 2 + i / 7, -3.5 + j / 7
+            x, y = -n / 2 + i / 7, FRONT + j * (BACK - FRONT) / ny
             z = 0 if edge else rng.uniform(-0.008, 0.008) + 0.011 * math.sin(7 * y + 1.8 * x)
             verts.append((x, y, z))
             if i and j:
@@ -239,6 +303,28 @@ def ocean(n, palette):
                 faces.extend([(k - ny - 2, k - 1, k), (k - ny - 2, k, k - ny - 1)])
     m.shape(verts, faces, "sea")
     m.link("Lagoon", palette)
+
+
+def projection(scene, n):
+    """Export the camera basis so all vector animation stays in model coordinates."""
+    from bpy_extras.object_utils import world_to_camera_view
+
+    width = scene.render.resolution_x
+    height = scene.render.resolution_y
+
+    def pixel(co):
+        p = world_to_camera_view(scene, scene.camera, Vector(co))
+        return Vector((width * p.x, height * (1 - p.y)))
+
+    origin = pixel((0, 0, 0))
+    return dict(
+        size=[width, height],
+        origin=list(origin),
+        front=FRONT,
+        depth=DEPTH,
+        weeks=n,
+        axes=[list(pixel(p) - origin) for p in [(1, 0, 0), (0, 1, 0), (0, 0, 1)]],
+    )
 
 
 def boat(m, length):
@@ -309,7 +395,7 @@ def lantern(location, power, radius):
 
 def build(weeks, palette, night):
     n = len(weeks)
-    ocean(n, palette)
+    ocean(n, palette, night)
     days = [(i, d, c, stamp) for i, w in enumerate(weeks) for d, c, stamp in w]
     maximum = max(c for _, _, c, _ in days)
     best = next(stamp for _, _, c, stamp in days if c == maximum)
@@ -356,7 +442,7 @@ def build(weeks, palette, night):
             ripples.box(i - (n - 1) / 2, 3 - d, 0.02, rng.uniform(0.12, 0.38), 0.036, 0.008, "foam")
     ripples.link("Ripples", palette)
     base = Model()
-    base.box(0, 0, -0.74, n + 6, 13, 0.13, "paper")
+    base.box(0, -0.8, -DEPTH - 0.13, n + 8, 16, 0.13, "paper")
     floor = base.link("Studio floor", palette)
     floor.is_shadow_catcher = True
 
@@ -371,7 +457,7 @@ def studio(scene, n, night):
     camera.ortho_scale = max(27, n * 0.92 + 6.8)
     obj = bpy.data.objects.new("Camera", camera)
     scene.collection.objects.link(obj)
-    obj.location = (48, -88, 74)
+    obj.location = (53, -85, 69)
     orient(obj, (0, 0, 0.8))
     scene.camera = obj
     scene.world = bpy.data.worlds.new("Sky")
@@ -382,11 +468,11 @@ def studio(scene, n, night):
     sky.inputs["Strength"].default_value = 0.68
     light = bpy.data.lights.new("Sun", "SUN")
     light.energy = 1.94 if night else 4.3
-    light.angle = 0.225
+    light.angle = 0.34
     light.color = rgb("aacfff" if night else "fff0d4")
     sun = bpy.data.objects.new("Key", light)
     scene.collection.objects.link(sun)
-    sun.location = (-36, -9, 45)
+    sun.location = (-29, -12, 52)
     orient(sun)
 
 
@@ -413,7 +499,7 @@ def main():
     scene.cycles.max_bounces = 3
     scene.cycles.sample_clamp_indirect = 3
     scene.render.resolution_x = opt.width
-    scene.render.resolution_y = round(opt.width * 0.465)
+    scene.render.resolution_y = round(opt.width * 0.52)
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -436,11 +522,17 @@ def main():
     camera.location += up * ((max(heights) + min(heights)) / 2 - up.dot(camera.location))
     ratio = scene.render.resolution_y / scene.render.resolution_x
     camera.data.ortho_scale = max(camera.data.ortho_scale, (max(heights) - min(heights) + 2.5) / ratio)
+    bpy.context.view_layer.update()
+    opt.output.with_suffix(".camera.json").write_text(json.dumps(projection(scene, len(weeks))))
     if opt.blend:
         scene.render.filepath = "//" + opt.output.name
         bpy.ops.wm.save_as_mainfile(filepath=str(opt.blend.resolve()), compress=True)
         scene.render.filepath = str(opt.output.resolve())
     bpy.ops.render.render(write_still=True)
+    # Same render, encoded for the standalone SVG. PNG remains available for stills.
+    scene.render.image_settings.file_format = "WEBP"
+    scene.render.image_settings.quality = 94
+    bpy.data.images["Render Result"].save_render(str(opt.output.with_suffix(".webp")), scene=scene)
 
 
 if __name__ == "__main__":
