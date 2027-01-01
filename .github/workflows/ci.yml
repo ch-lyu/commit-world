@@ -1,0 +1,36 @@
+name: Check Commit World
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest -v
+
+  render:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./
+        with:
+          themes: alpine
+          night: 'true'
+          output-dir: dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alpine
+          path: dist/*.svg
+          if-no-files-found: error
