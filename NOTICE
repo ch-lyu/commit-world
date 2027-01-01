@@ -1,0 +1,5 @@
+Commit World is derived from commit-diorama 1.2.0 by Chunxu Han.
+https://github.com/chunxubioinfor/commit-diorama/tree/b8e730251203ab06bbf6df994c11b2df53644cbf
+The ten original city and island themes, their rendering engine, data and CLI
+helpers, tests, gallery script and Action were adapted under the MIT license.
+See LICENSE for the original copyright and terms.

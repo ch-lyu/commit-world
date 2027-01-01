@@ -1,0 +1,45 @@
+name: commit-world
+description: Turn your GitHub contribution calendar into animated isometric city and island dioramas.
+author: ch-lyu
+branding:
+  icon: box
+  color: green
+
+inputs:
+  username:
+    description: GitHub user whose contribution calendar is drawn.
+    default: ${{ github.repository_owner }}
+  themes:
+    description: Comma-separated theme ids (e.g. "floating-island,metropolis"), or "all".
+    default: all
+  hemisphere:
+    description: "north or south: flips the island seasons so December is summer in the south."
+    default: north
+  night:
+    description: "true also writes <theme>-night.svg, a night version for dark mode, for the five city themes (islands have none)."
+    default: "false"
+  output-dir:
+    description: Directory the SVGs are written to, one <theme>.svg per theme.
+    default: commit-world
+  token:
+    description: Token used to read the calendar from the GitHub API.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Render dioramas
+      shell: bash
+      # inputs go through env, never straight into the script, to avoid shell injection
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+        PYTHONPATH: ${{ github.action_path }}
+        CD_USER: ${{ inputs.username }}
+        CD_THEMES: ${{ inputs.themes }}
+        CD_HEMISPHERE: ${{ inputs.hemisphere }}
+        CD_OUT: ${{ inputs.output-dir }}
+        CD_NIGHT: ${{ inputs.night }}
+      run: |
+        night=()
+        if [ "$CD_NIGHT" = "true" ]; then night=(--night); fi
+        python3 -m commit_world "$CD_USER" --themes "$CD_THEMES" --hemisphere "$CD_HEMISPHERE" --out "$CD_OUT" "${night[@]}"

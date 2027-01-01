@@ -1,0 +1,27 @@
+# Copy to .github/workflows/commit-world.yml in your profile repository (<username>/<username>).
+name: commit-world
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # once a day; pick a quiet hour in UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: ch-lyu/commit-world@main
+        with:
+          themes: alpine        # or all
+          hemisphere: north      # south flips the island seasons
+          night: true
+
+      # publish the SVGs to their own branch so your main branch stays clean
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: commit-world
+          publish_branch: world
